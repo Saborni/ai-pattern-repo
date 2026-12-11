@@ -6,16 +6,27 @@
   <title>AI Patterns: an interactive field guide</title>
   <meta name="description" content="Interactive, animated explanations of modern AI application patterns: workflows, agents, RAG, MCP, memory, guardrails and more." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>" />
+  <script>
+    // Apply saved/system theme before first paint to avoid a flash.
+    (function () {
+      var t;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <button id="nav-toggle" class="nav-toggle" aria-label="Toggle navigation">☰</button>
     <a href="#/" class="brand"><span class="logo">◆</span> AI Patterns</a>
+    <button type="button" class="theme-toggle" data-theme-toggle></button>
   </header>
 
   <aside class="sidebar">
     <a href="#/" class="brand desktop"><span class="logo">◆</span> AI Patterns</a>
+    <button type="button" class="theme-toggle" data-theme-toggle></button>
     <nav id="nav" aria-label="Patterns"></nav>
     <p class="side-foot">Simulated runs, no API calls. Every trace is scripted to show how the pattern behaves.</p>
   </aside>
