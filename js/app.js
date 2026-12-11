@@ -309,7 +309,7 @@
             <div class="progress"><div class="progress-track"><div id="progress-bar"></div></div><span id="progress-text"></span></div>
           </div>
           <ol class="trace" id="trace" aria-live="polite"></ol>
-          <p class="kbd-hint"><kbd>Space</kbd> run/pause · <kbd>→</kbd> step · <kbd>R</kbd> reset · <kbd>[</kbd> <kbd>]</kbd> prev/next pattern</p>
+          <p class="kbd-hint"><kbd>/</kbd> search · <kbd>Space</kbd> run/pause · <kbd>→</kbd> step · <kbd>R</kbd> reset · <kbd>[</kbd> <kbd>]</kbd> prev/next pattern</p>
         </section>
 
         <section class="info-grid">
@@ -374,14 +374,47 @@
     if (p) renderPattern(p);
     else if (id === "overview") renderHome();
     else renderWelcome();
-    $$("#nav a").forEach((a) => a.classList.toggle("current", a.dataset.id === (p ? p.id : id === "overview" ? "overview" : "")));
-    document.body.classList.remove("nav-open");
+    $$("#nav a").forEach((a) => {
+      const cur = a.dataset.id === (p ? p.id : id === "overview" ? "overview" : "");
+      a.classList.toggle("current", cur);
+      if (cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    setNav(false);
+    main.classList.remove("page-in");
+    void main.offsetWidth; // restart the entrance animation
+    main.classList.add("page-in");
     window.scrollTo({ top: 0 });
     main.focus({ preventScroll: true });
   }
 
+  function setNav(open) {
+    document.body.classList.toggle("nav-open", open);
+    $("#nav-toggle").setAttribute("aria-expanded", String(open));
+  }
+
+  function filterNav(q) {
+    q = q.trim().toLowerCase();
+    let shown = 0;
+    $$("#nav a[data-id]").forEach((a) => {
+      const p = PATTERNS.find((x) => x.id === a.dataset.id);
+      if (!p) return; // Welcome / Overview links stay visible
+      const hit = !q || `${p.name} ${p.tagline} ${p.category}`.toLowerCase().includes(q);
+      a.hidden = !hit;
+      if (hit) shown++;
+    });
+    $$(".nav-group").forEach((g) => (g.hidden = !$$("a", g).some((a) => !a.hidden)));
+    $("#no-results").hidden = !q || shown > 0;
+  }
+
   function onKey(e) {
+    if (e.key === "Escape" && document.body.classList.contains("nav-open")) setNav(false);
     if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "/") {
+      e.preventDefault();
+      setNav(true);
+      $("#search").focus();
+      return;
+    }
     const p = state.pattern;
     const i = p ? PATTERNS.indexOf(p) : -1;
     if (e.key.toLowerCase() === "t") toggleTheme();
@@ -415,7 +448,31 @@
   buildNav();
   applyTheme(document.documentElement.dataset.theme || "dark");
   $$("[data-theme-toggle]").forEach((b) => (b.onclick = toggleTheme));
-  $("#nav-toggle").onclick = () => document.body.classList.toggle("nav-open");
+  $("#nav-toggle").onclick = () => setNav(!document.body.classList.contains("nav-open"));
+  $("#backdrop").onclick = () => setNav(false);
+  const search = $("#search");
+  search.addEventListener("input", () => filterNav(search.value));
+  search.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const first = $$("#nav a").find((a) => !a.hidden && PATTERNS.some((p) => p.id === a.dataset.id));
+      if (first) { location.hash = first.getAttribute("href"); search.blur(); }
+    } else if (e.key === "Escape") {
+      search.value = ""; filterNav(""); search.blur();
+    }
+  });
+  const bar = $("#scroll-bar");
+  window.addEventListener("scroll", () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+  }, { passive: true });
+  // cursor spotlight on cards
+  document.addEventListener("pointermove", (e) => {
+    const c = e.target.closest?.(".card");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", onKey);
   route();
