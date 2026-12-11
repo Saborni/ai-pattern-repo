@@ -198,6 +198,23 @@
 
   /* ───────────── views ───────────── */
 
+  // Reading order: Welcome → Overview → every pattern.
+  const PAGES = [
+    { id: "", name: "Welcome" },
+    { id: "overview", name: "Overview" },
+    ...PATTERNS.map((p) => ({ id: p.id, name: p.name })),
+  ];
+
+  function pager(id) {
+    const i = PAGES.findIndex((x) => x.id === id);
+    const prev = PAGES[i - 1];
+    const next = PAGES[i + 1];
+    return `<nav class="pager" aria-label="Pages">
+      ${prev ? `<a href="#/${prev.id}" class="prev" rel="prev"><small>← Previous</small>${esc(prev.name)}</a>` : "<span></span>"}
+      ${next ? `<a href="#/${next.id}" class="next" rel="next"><small>Next →</small>${esc(next.name)}</a>` : "<span></span>"}
+    </nav>`;
+  }
+
   function meter(n) {
     return `<span class="meter" aria-label="${n} of 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
   }
@@ -233,7 +250,7 @@
         <p class="lead w-in" style="--d:2">${PATTERNS.length} interactive, animated patterns. Step through simulated runs, compare trade-offs and copy the pseudocode.</p>
         <div class="w-cta w-in" style="--d:3"><a class="btn primary" href="#/overview">Get started →</a>
           <a class="btn ghost" href="#/${PATTERNS[0].id}">Jump to first pattern</a></div>
-      </section>`;
+      </section>${pager("")}`;
   }
 
   function renderHome() {
@@ -268,15 +285,13 @@
       <section class="group"><div class="group-head"><h2>References</h2><p>Every source cited on this site.</p></div>
         <div class="panel"><ol class="sources">${Object.values(SRC).map((r) => sourceItem(r)).join("")}</ol>
         <p class="src-disclaimer">${esc(DISCLAIMER)}</p></div>
-      </section>`;
+      </section>
+      ${pager("overview")}`;
   }
 
   function renderPattern(p) {
     state.pattern = p;
     document.title = `${p.name} · AI Patterns`;
-    const i = PATTERNS.indexOf(p);
-    const prev = PATTERNS[i - 1];
-    const next = PATTERNS[i + 1];
     const list = (items, cls = "") => `<ul class="${cls}">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
 
     main.innerHTML = `
@@ -309,7 +324,7 @@
             <div class="progress"><div class="progress-track"><div id="progress-bar"></div></div><span id="progress-text"></span></div>
           </div>
           <ol class="trace" id="trace" aria-live="polite"></ol>
-          <p class="kbd-hint"><kbd>/</kbd> search · <kbd>Space</kbd> run/pause · <kbd>→</kbd> step · <kbd>R</kbd> reset · <kbd>[</kbd> <kbd>]</kbd> prev/next pattern</p>
+          <p class="kbd-hint"><kbd>/</kbd> search · <kbd>Space</kbd> run/pause · <kbd>→</kbd> step · <kbd>R</kbd> reset · <kbd>[</kbd> <kbd>]</kbd> prev/next pattern · <kbd>B</kbd> sidebar</p>
         </section>
 
         <section class="info-grid">
@@ -327,10 +342,7 @@
           </div>
         </section>
 
-        <nav class="pager">
-          ${prev ? `<a href="#/${prev.id}" class="prev"><small>← Previous</small>${esc(prev.name)}</a>` : "<span></span>"}
-          ${next ? `<a href="#/${next.id}" class="next"><small>Next →</small>${esc(next.name)}</a>` : "<span></span>"}
-        </nav>
+        ${pager(p.id)}
       </article>`;
 
     $("#btn-run").onclick = () => (state.timer ? stopPlay() : startPlay());
@@ -362,10 +374,41 @@
   function buildNav() {
     $("#nav").innerHTML =
       `<a href="#/" data-id="">Welcome</a><a href="#/overview" data-id="overview">Overview</a>` +
-      CATEGORIES.map((c) => `<div class="nav-group"><h4>${esc(c.name)}</h4>${PATTERNS.filter((p) => p.category === c.name)
+      CATEGORIES.map((c) => `<div class="nav-group" data-group="${esc(c.name)}"><h4><button type="button" aria-expanded="true">${esc(c.name)}</button></h4>${PATTERNS.filter((p) => p.category === c.name)
         .map((p) => `<a href="#/${p.id}" data-id="${p.id}">${esc(p.name)}</a>`)
         .join("")}</div>`).join("");
   }
+
+  function loadCollapsed() {
+    try { return JSON.parse(localStorage.getItem("navCollapsed")) || []; } catch (e) { return []; }
+  }
+
+  function setGroup(g, collapsed) {
+    g.classList.toggle("collapsed", collapsed);
+    $("h4 button", g).setAttribute("aria-expanded", String(!collapsed));
+  }
+
+  function initNavGroups() {
+    const saved = loadCollapsed();
+    $$(".nav-group").forEach((g) => {
+      setGroup(g, saved.includes(g.dataset.group));
+      $("h4 button", g).onclick = () => {
+        setGroup(g, !g.classList.contains("collapsed"));
+        try {
+          localStorage.setItem("navCollapsed", JSON.stringify($$(".nav-group.collapsed").map((x) => x.dataset.group)));
+        } catch (e) { /* storage unavailable */ }
+      };
+    });
+  }
+
+  function setSidebar(collapsed) {
+    document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
+    $("#sidebar-collapse").setAttribute("aria-expanded", String(!collapsed));
+    $("#sidebar-expand").setAttribute("aria-expanded", String(!collapsed));
+    $("#sidebar-expand").hidden = !collapsed;
+    try { localStorage.setItem("sidebar", collapsed ? "collapsed" : "open"); } catch (e) { /* storage unavailable */ }
+  }
+  const toggleSidebar = () => setSidebar(!document.documentElement.classList.contains("sidebar-collapsed"));
 
   function route() {
     stopPlay();
@@ -379,6 +422,9 @@
       a.classList.toggle("current", cur);
       if (cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    const curLink = $("#nav a.current");
+    const curGroup = curLink && curLink.closest(".nav-group");
+    if (curGroup && curGroup.classList.contains("collapsed")) setGroup(curGroup, false);
     setNav(false);
     main.classList.remove("page-in");
     void main.offsetWidth; // restart the entrance animation
@@ -404,6 +450,7 @@
     });
     $$(".nav-group").forEach((g) => (g.hidden = !$$("a", g).some((a) => !a.hidden)));
     $("#no-results").hidden = !q || shown > 0;
+    document.body.classList.toggle("searching", !!q);
   }
 
   function onKey(e) {
@@ -411,6 +458,7 @@
     if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "/") {
       e.preventDefault();
+      if (document.documentElement.classList.contains("sidebar-collapsed")) setSidebar(false);
       setNav(true);
       $("#search").focus();
       return;
@@ -418,6 +466,7 @@
     const p = state.pattern;
     const i = p ? PATTERNS.indexOf(p) : -1;
     if (e.key.toLowerCase() === "t") toggleTheme();
+    else if (e.key.toLowerCase() === "b") toggleSidebar();
     else if (e.key === "[" && i > 0) location.hash = `#/${PATTERNS[i - 1].id}`;
     else if (e.key === "]" && i < PATTERNS.length - 1) location.hash = `#/${PATTERNS[i + 1].id}`;
     if (!p) return;
@@ -446,6 +495,10 @@
   }
 
   buildNav();
+  initNavGroups();
+  setSidebar(document.documentElement.classList.contains("sidebar-collapsed"));
+  $("#sidebar-collapse").onclick = toggleSidebar;
+  $("#sidebar-expand").onclick = toggleSidebar;
   applyTheme(document.documentElement.dataset.theme || "dark");
   $$("[data-theme-toggle]").forEach((b) => (b.onclick = toggleTheme));
   $("#nav-toggle").onclick = () => setNav(!document.body.classList.contains("nav-open"));
