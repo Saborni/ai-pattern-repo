@@ -26,6 +26,14 @@ python3 -m http.server 8000
 **Keyboard:** `Space` run/pause · `→` step · `R` reset · `[` / `]` previous/next pattern
 **Deep links:** `index.html?step=4#/routing` opens a pattern already advanced to step 4 (useful for slides).
 
+## Test the setup
+
+Zero-dependency sanity tests (Node 18+) check the files, pattern data integrity, `index.html` wiring and an `app.js` boot smoke test:
+
+```sh
+npm test    # or: node --test tests/*.test.js
+```
+
 ## Structure
 
 ```
