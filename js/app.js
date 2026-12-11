@@ -363,7 +363,8 @@
     if (e.target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
     const p = state.pattern;
     const i = p ? PATTERNS.indexOf(p) : -1;
-    if (e.key === "[" && i > 0) location.hash = `#/${PATTERNS[i - 1].id}`;
+    if (e.key.toLowerCase() === "t") toggleTheme();
+    else if (e.key === "[" && i > 0) location.hash = `#/${PATTERNS[i - 1].id}`;
     else if (e.key === "]" && i < PATTERNS.length - 1) location.hash = `#/${PATTERNS[i + 1].id}`;
     if (!p) return;
     if (e.key === " " && !e.target.closest("button")) {
@@ -375,7 +376,24 @@
     } else if (e.key.toLowerCase() === "r") resetSim();
   }
 
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    const next = t === "light" ? "dark" : "light";
+    $$("[data-theme-toggle]").forEach((b) => {
+      b.innerHTML = `<span aria-hidden="true">${t === "light" ? "☾" : "☀"}</span><span class="tt-label">${next === "dark" ? "Dark" : "Light"} mode</span><kbd>T</kbd>`;
+      b.setAttribute("aria-label", `Switch to ${next} mode`);
+      b.title = `Switch to ${next} mode (T)`;
+    });
+  }
+  function toggleTheme() {
+    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", t); } catch (e) { /* storage unavailable */ }
+    applyTheme(t);
+  }
+
   buildNav();
+  applyTheme(document.documentElement.dataset.theme || "dark");
+  $$("[data-theme-toggle]").forEach((b) => (b.onclick = toggleTheme));
   $("#nav-toggle").onclick = () => document.body.classList.toggle("nav-open");
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", onKey);
