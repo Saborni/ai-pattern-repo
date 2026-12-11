@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AI Patterns: an interactive field guide</title>
   <meta name="description" content="Interactive, animated explanations of modern AI application patterns: workflows, agents, RAG, MCP, memory, guardrails and more." />
+  <meta name="theme-color" content="#0b0d13" />
+  <meta property="og:title" content="AI Patterns: an interactive field guide" />
+  <meta property="og:description" content="Animated, step-through explanations of modern AI application patterns." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>" />
   <script>
     // Apply saved/system theme before first paint to avoid a flash.
@@ -18,15 +21,21 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" aria-hidden="true"><i id="scroll-bar"></i></div>
   <header class="topbar">
-    <button id="nav-toggle" class="nav-toggle" aria-label="Toggle navigation">☰</button>
+    <button id="nav-toggle" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
     <a href="#/" class="brand"><span class="logo">◆</span> AI Patterns</a>
     <button type="button" class="theme-toggle" data-theme-toggle></button>
   </header>
 
-  <aside class="sidebar">
+  <div class="backdrop" id="backdrop"></div>
+
+  <aside class="sidebar" id="sidebar">
     <a href="#/" class="brand desktop"><span class="logo">◆</span> AI Patterns</a>
     <button type="button" class="theme-toggle" data-theme-toggle></button>
+    <div class="search"><input id="search" type="search" placeholder="Search patterns…" aria-label="Search patterns" autocomplete="off" /><kbd>/</kbd></div>
+    <p class="no-results" id="no-results" hidden>No patterns match.</p>
     <nav id="nav" aria-label="Patterns"></nav>
     <p class="side-foot">Simulated runs, no API calls. Every trace is scripted to show how the pattern behaves.</p>
   </aside>
