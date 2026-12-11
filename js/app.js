@@ -216,6 +216,26 @@
       .join("")}</div>`;
   }
 
+  function renderWelcome() {
+    state.pattern = null;
+    document.title = "Welcome · AI Patterns";
+    const orbit = ["Workflows", "Agents", "RAG", "MCP", "Memory", "Guardrails"]
+      .map((t, i) => `<span class="orb" style="--i:${i}">${t}</span>`).join("");
+    main.innerHTML = `
+      <section class="welcome">
+        <div class="w-visual" aria-hidden="true">
+          <div class="w-ring r1"></div><div class="w-ring r2"></div>
+          <div class="w-core">◆</div>
+          <div class="w-orbit">${orbit}</div>
+        </div>
+        <span class="eyebrow w-in" style="--d:0">Welcome</span>
+        <h1 class="w-in" style="--d:1">Explore the patterns behind <span class="grad">LLM apps &amp; agents</span></h1>
+        <p class="lead w-in" style="--d:2">${PATTERNS.length} interactive, animated patterns. Step through simulated runs, compare trade-offs and copy the pseudocode.</p>
+        <div class="w-cta w-in" style="--d:3"><a class="btn primary" href="#/overview">Get started →</a>
+          <a class="btn ghost" href="#/${PATTERNS[0].id}">Jump to first pattern</a></div>
+      </section>`;
+  }
+
   function renderHome() {
     state.pattern = null;
     document.title = "AI Patterns: an interactive field guide";
@@ -262,7 +282,7 @@
     main.innerHTML = `
       <article class="pattern">
         <header class="p-head">
-          <a class="crumb" href="#/">All patterns</a><span class="crumb-sep">/</span><span class="crumb">${esc(p.category)}</span>
+          <a class="crumb" href="#/overview">All patterns</a><span class="crumb-sep">/</span><span class="crumb">${esc(p.category)}</span>
           <h1>${esc(p.name)}</h1>
           <p class="lead">${esc(p.tagline)}</p>
           <div class="chips">
@@ -340,11 +360,10 @@
   /* ───────────── nav & routing ───────────── */
 
   function buildNav() {
-    let n = 0;
     $("#nav").innerHTML =
-      `<a href="#/" data-id="">Overview</a>` +
+      `<a href="#/" data-id="">Welcome</a><a href="#/overview" data-id="overview">Overview</a>` +
       CATEGORIES.map((c) => `<div class="nav-group"><h4>${esc(c.name)}</h4>${PATTERNS.filter((p) => p.category === c.name)
-        .map((p) => `<a href="#/${p.id}" data-id="${p.id}"><span class="num">${String(++n).padStart(2, "0")}</span>${esc(p.name)}</a>`)
+        .map((p) => `<a href="#/${p.id}" data-id="${p.id}">${esc(p.name)}</a>`)
         .join("")}</div>`).join("");
   }
 
@@ -352,8 +371,10 @@
     stopPlay();
     const id = location.hash.replace(/^#\/?/, "");
     const p = PATTERNS.find((x) => x.id === id);
-    p ? renderPattern(p) : renderHome();
-    $$("#nav a").forEach((a) => a.classList.toggle("current", a.dataset.id === (p ? p.id : "")));
+    if (p) renderPattern(p);
+    else if (id === "overview") renderHome();
+    else renderWelcome();
+    $$("#nav a").forEach((a) => a.classList.toggle("current", a.dataset.id === (p ? p.id : id === "overview" ? "overview" : "")));
     document.body.classList.remove("nav-open");
     window.scrollTo({ top: 0 });
     main.focus({ preventScroll: true });

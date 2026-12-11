@@ -406,3 +406,22 @@ a.crumb:hover { color: var(--accent); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .pulse { display: none; }
 }
+
+/* Welcome page */
+.welcome { min-height: 70vh; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; max-width: 900px; }
+.welcome h1 { font-size: clamp(34px, 5vw, 58px); letter-spacing: -0.02em; }
+.w-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.w-cta .btn { text-decoration: none; display: inline-block; }
+.w-in { opacity: 0; transform: translateY(16px); animation: w-rise 0.7s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--d) * 0.15s + 0.1s); }
+@keyframes w-rise { to { opacity: 1; transform: none; } }
+.w-visual { position: relative; width: 260px; height: 260px; margin-bottom: 20px; }
+.w-core { position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); animation: w-pulse 2.4s ease-in-out infinite; }
+.w-ring { position: absolute; inset: 0; margin: auto; border-radius: 50%; border: 1px dashed var(--accent); opacity: 0.35; }
+.w-ring.r1 { width: 170px; height: 170px; } .w-ring.r2 { width: 260px; height: 260px; }
+.w-orbit { position: absolute; inset: 0; animation: w-spin 24s linear infinite; }
+.orb { position: absolute; top: 50%; left: 50%; font: 600 11px var(--mono); padding: 3px 9px; border-radius: 999px; background: var(--hover); border: 1px solid var(--accent-2); color: var(--text); white-space: nowrap;
+  transform: rotate(calc(var(--i) * 60deg)) translateX(130px) rotate(calc(var(--i) * -60deg)) translate(-50%, -50%); animation: w-counter 24s linear infinite; }
+@keyframes w-spin { to { transform: rotate(360deg); } }
+@keyframes w-counter { to { transform: rotate(calc(var(--i) * 60deg)) translateX(130px) rotate(calc(var(--i) * -60deg - 360deg)) translate(-50%, -50%); } }
+@keyframes w-pulse { 50% { transform: scale(1.1); box-shadow: 0 0 40px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .w-in, .w-core, .w-orbit, .orb { animation: none; opacity: 1; transform: none; } .orb { transform: rotate(calc(var(--i) * 60deg)) translateX(130px) rotate(calc(var(--i) * -60deg)) translate(-50%, -50%); } }
